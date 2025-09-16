@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MyWardrobe</string>
+    <string name="wardrobe_subtitle">Dress in style</string>
+    <string name="empty_grid_placeholder">Grid is empty. Create one from the menu.</string>
+    <string name="action_create_grid">Create Grid</string>
+    <string name="action_merge_cells">Merge Cells</string>
+    <string name="action_split_vertical">Split Vertical</string>
+    <string name="action_split_horizontal">Split Horizontal</string>
+    <string name="action_reset_contents">Reset Contents</string>
+    <string name="create_grid_title">Create New Wardrobe Grid</string>
+    <string name="create_grid_rows">Rows (1-10)</string>
+    <string name="create_grid_cols">Columns (1-10)</string>
+    <string name="create_button">Create</string>
+    <string name="cancel_button">Cancel</string>
+    <string name="reset_contents_confirmation_title">Confirm Reset</string>
+    <string name="reset_contents_confirmation_message">Are you sure you want to remove all clothing items from this grid? The grid structure will remain.</string>
+    <string name="confirm_button">Confirm</string>
+    <string name="title_activity_add_clothing">Add Clothing Item</string>
+    <string name="add_clothing_name_hint">Clothing Name</string>
+    <string name="button_take_photo">Take Photo</string>
+    <string name="button_select_gallery">Select from Gallery</string>
+    <string name="button_save_clothing">Save</string>
+    <string name="desc_captured_image_preview">Preview of captured or selected clothing item</string>
+    <string name="desc_clothing_item_thumbnail">Thumbnail of clothing item in cell</string>
+    <string name="assign_item_title">Assign Item to Cell</string>
+    <string name="no_unassigned_items">No unassigned items available.</string>
+    <string name="desc_unassigned_item_thumbnail">Thumbnail of unassigned clothing item</string>
+    <string name="clip_data_label_clothing_item">clothing_item</string>
+    <string name="title_activity_clothing_detail">Clothing Details</string>
+    <string name="desc_clothing_detail_image">Full image of the clothing item</string>
+    <string name="location_label">Location:</string>
+    <string name="location_unassigned">Unassigned</string>
+    <string name="action_export_png">Export as PNG</string>
+    <string name="desc_clothing_thumbnail">Clothing item thumbnail</string>
+
+    <!-- Start Screen -->
+    <string name="start_screen_select_wardrobe">Select a Wardrobe:</string>
+    <string name="start_screen_no_wardrobes">No wardrobes found. Please add one.</string>
+    <string name="start_screen_add_wardrobe">Add New Wardrobe</string>
+    <string name="start_screen_view_wardrobe">View Wardrobe</string>
+
+    <!-- Add Wardrobe Screen -->
+    <string name="hint_wardrobe_name">Wardrobe Name</string>
+    <string name="label_background_image">Background Image (Required) *</string>
+    <string name="desc_background_preview">Preview of selected background image</string>
+    <string name="button_select_photo">Select Photo</string>
+    <string name="button_save_wardrobe">Save Wardrobe</string>
+
+    <!-- Add Wardrobe Screen - Grid Templates -->
+    <string name="label_grid_template">Grid Layout Template</string>
+    <string name="template_select">Select Template...</string>
+    <string name="template_2x2">2×2 Grid</string>
+    <string name="template_3x3">3×3 Grid</string>
+    <string name="template_4x4">4×4 Grid</string>
+    <string name="template_custom">Custom Size</string>
+    <!-- Add more templates if desired -->
+
+    <string-array name="grid_templates">
+        <item>@string/template_select</item>
+        <item>@string/template_2x2</item>
+        <item>@string/template_3x3</item>
+        <item>@string/template_4x4</item>
+        <item>@string/template_custom</item>
+    </string-array>
+
+    <!-- Hints for Custom Grid Input -->
+    <string name="hint_custom_rows">Rows (1-10)</string>
+    <string name="hint_custom_cols">Cols (1-10)</string>
+
+    <!-- Clothes in Cell Bottom Sheet -->
+    <string name="title_clothes_in_cell">Cell</string>
+    <string name="message_no_clothes_in_cell">No clothes assigned to this cell.</string>
+    <string name="edit_cell_name_description">Edit cell name</string>
+    <string name="edit_cell_name_dialog_title">Edit Cell Name</string>
+    <string name="button_save">Save</string>
+    <string name="button_cancel">Cancel</string>
+    <string name="move_item_instructions">Tap a cell to move the item</string>
+    <string name="move_item_success">Item moved successfully</string>
+    <string name="move_item_cancelled">Move cancelled</string>
+    <string name="action_cancel_move">Cancel Move</string>
+    
+    <!-- Wardrobe View Fragment -->
+    <string name="desc_wardrobe_background">Wardrobe background image</string>
+    <string name="fab_add_clothing_description">Add new clothing item</string>
+
+    <!-- Item Action Dialog -->
+    <string name="item_action_dialog_title">Item Action: %1$s</string>
+    <string name="item_action_move">Move to another cell</string>
+    <string name="item_action_delete">Delete this item</string>
+    <string name="button_action_cancel">Cancel</string>
+    <string name="confirm_delete_title">Confirm Delete</string>
+    <string name="confirm_delete_message">Are you sure you want to permanently delete \'%1$s\'?</string>
+    <string name="button_delete">Delete</string>
+
+    <!-- Template Dialog -->
+    <string name="template_dialog_title">Select Grid Template</string>
+    <string name="custom_grid_dialog_title">Enter Grid Dimensions</string>
+    <string name="grid_confirm_title">Confirm</string>
+    <string name="grid_confirm_message">Creating a new grid will remove all current cell assignments. Continue?</string>
+    <string name="button_yes">Yes</string>
+    <string name="button_no">No</string>
+    <string name="new_grid_created">Created new %1$d×%2$d grid</string>
+    <string name="rows_label">Number of Rows:</string>
+    <string name="cols_label">Number of Columns:</string>
+    <string name="validation_error_range">Values must be between 1 and 10</string>
+    <string name="validation_error_number">Please enter valid numbers</string>
+
+    <!-- Menu Items -->
+    <string name="action_new_grid">New Grid from Template</string>
+
+    <!-- Bottom sheet strings -->
+    <string name="empty_cell">Empty</string>
+    <string name="no_items_in_cell">No clothing items in this cell yet</string>
+    <string name="add_clothing_to_cell">Add Clothing</string>
+    <string name="close">Close</string>
+    <string name="options_menu">Options</string>
+</resources> 

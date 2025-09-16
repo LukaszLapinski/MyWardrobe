@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="16dp"
+    android:layout_marginVertical="8dp"
+    app:cardBackgroundColor="@color/wardrobe_surface"
+    app:cardCornerRadius="16dp"
+    app:cardElevation="8dp"
+    app:strokeWidth="0dp">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="16dp">
+
+        <!-- Item image (circular) with style -->
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/image_clothing"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:scaleType="centerCrop"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:shapeAppearanceOverlay="@style/ShapeAppearance.MyWardrobe.CircularClothingImage"
+            app:strokeWidth="2dp"
+            app:strokeColor="@color/wardrobe_accent"
+            tools:src="@tools:sample/avatars" />
+
+        <!-- Item name with enhanced styling -->
+        <TextView
+            android:id="@+id/text_clothing_name"
+            style="@style/Widget.MyWardrobe.ClothingName"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="8dp"
+            app:layout_constraintEnd_toStartOf="@+id/button_options"
+            app:layout_constraintStart_toEndOf="@+id/image_clothing"
+            app:layout_constraintTop_toTopOf="parent"
+            tools:text="Blue Cotton T-Shirt" />
+
+        <!-- Item type/category with enhanced styling -->
+        <TextView
+            android:id="@+id/text_clothing_type"
+            style="@style/Widget.MyWardrobe.ClothingType"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="4dp"
+            app:layout_constraintEnd_toEndOf="@id/text_clothing_name"
+            app:layout_constraintStart_toEndOf="@+id/image_clothing"
+            app:layout_constraintTop_toBottomOf="@+id/text_clothing_name"
+            tools:text="Casual Wear" />
+
+        <!-- Category tag with modern chip style -->
+        <com.google.android.material.chip.Chip
+            android:id="@+id/text_category_tag"
+            style="@style/Widget.MyWardrobe.CategoryTag"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="8dp"
+            app:layout_constraintStart_toEndOf="@+id/image_clothing"
+            app:layout_constraintTop_toBottomOf="@+id/text_clothing_type"
+            tools:text="SUMMER" />
+
+        <!-- Options menu with enhanced styling -->
+        <ImageButton
+            android:id="@+id/button_options"
+            style="@style/Widget.MyWardrobe.OptionsMenu"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/options_menu"
+            android:src="@drawable/ic_more_vert"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</com.google.android.material.card.MaterialCardView> 

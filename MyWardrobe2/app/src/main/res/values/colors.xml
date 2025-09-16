@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Legacy colors (keeping for backward compatibility) -->
+    <color name="purple_200">#FFBB86FC</color>
+    <color name="purple_500">#FF6200EE</color>
+    <color name="purple_700">#FF3700B3</color>
+    <color name="teal_200">#FF03DAC5</color>
+    <color name="teal_700">#FF018786</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- Ultra-modern color scheme -->
+    <color name="wardrobe_primary">#6200EA</color>        <!-- Deep purple 700 -->
+    <color name="wardrobe_primary_dark">#3700B3</color>   <!-- Deep purple 800 -->
+    <color name="wardrobe_primary_light">#BB86FC</color>  <!-- Deep purple 200 -->
+    
+    <!-- Bold accent colors -->
+    <color name="wardrobe_accent">#03DAC6</color>         <!-- Teal A400 -->
+    <color name="wardrobe_accent_dark">#018786</color>    <!-- Teal A700 -->
+    <color name="wardrobe_accent_light">#B3FFEB</color>   <!-- Teal A100 -->
+    
+    <!-- Vibrant secondary accents -->
+    <color name="wardrobe_vibrant_1">#FF0266</color>      <!-- Vibrant Pink -->
+    <color name="wardrobe_vibrant_2">#56CCF2</color>      <!-- Electric Blue -->
+    <color name="wardrobe_vibrant_3">#FF9E0D</color>      <!-- Bright Orange -->
+    
+    <!-- Modern Neutrals -->
+    <color name="wardrobe_background">#F5F5F5</color>     <!-- Light gray background -->
+    <color name="wardrobe_surface">#FFFFFF</color>        <!-- White surface -->
+    <color name="wardrobe_card_background">#FFFFFF</color> <!-- White card background -->
+    <color name="wardrobe_card_raised">#F8F8F8</color>     <!-- Slightly darker for elevation -->
+    
+    <!-- Text colors -->
+    <color name="wardrobe_text_primary">#212121</color>   <!-- Dark gray for primary text -->
+    <color name="wardrobe_text_secondary">#757575</color> <!-- Medium gray for secondary text -->
+    <color name="wardrobe_text_hint">#9E9E9E</color>    <!-- Light gray for hints -->
+    <color name="wardrobe_text_disabled">#BDBDBD</color> <!-- Very light gray for disabled -->
+    
+    <!-- UI component colors -->
+    <color name="wardrobe_divider">#E0E0E0</color>      <!-- Light gray for dividers -->
+    <color name="wardrobe_error">#B00020</color>          <!-- Error red -->
+    <color name="wardrobe_success">#00C853</color>        <!-- Success green -->
+    <color name="wardrobe_warning">#FFD600</color>        <!-- Warning yellow -->
+    
+    <!-- Cell and grid colors -->
+    <color name="cell_border_color">#4DFFFFFF</color>     <!-- White with 30% opacity -->
+    <color name="cell_border_color_edit">#03DAC6</color>  <!-- Teal A400 -->
+    <color name="cell_background">#2D2D2D</color>         <!-- Slightly elevated surface -->
+    <color name="cell_background_elevated">#383838</color> <!-- More elevated surface -->
+    <color name="selected_cell_tint">#336200EA</color>    <!-- Purple with 20% opacity -->
+    <color name="highlighted_cell_tint">#3303DAC6</color> <!-- Teal with 20% opacity -->
+    <color name="empty_cell_text">#80FFFFFF</color>       <!-- White with 50% opacity -->
+    
+    <!-- Category colors -->
+    <color name="category_tops">#FF0266</color>           <!-- Vibrant Pink -->
+    <color name="category_bottoms">#56CCF2</color>        <!-- Electric Blue -->
+    <color name="category_outerwear">#FF9E0D</color>      <!-- Bright Orange -->
+    <color name="category_accessories">#00E676</color>    <!-- Green A400 -->
+    <color name="category_shoes">#FFD600</color>          <!-- Yellow A700 -->
+    <color name="category_other">#BB86FC</color>          <!-- Purple A100 -->
+</resources> 

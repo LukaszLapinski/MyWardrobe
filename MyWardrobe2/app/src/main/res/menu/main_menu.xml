@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_create_grid"
+        android:title="@string/action_create_grid"
+        android:icon="@drawable/ic_create_grid" 
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/action_merge_cells"
+        android:title="@string/action_merge_cells"
+        android:icon="@drawable/ic_merge_cells" 
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/action_split_vertical"
+        android:title="@string/action_split_vertical"
+        android:icon="@drawable/ic_split_vertical" 
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/action_split_horizontal"
+        android:title="@string/action_split_horizontal"
+        android:icon="@drawable/ic_split_horizontal" 
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/action_reset_contents"
+        android:title="@string/action_reset_contents"
+        android:icon="@drawable/ic_reset_contents" 
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_export_png"
+        android:title="@string/action_export_png"
+        android:icon="@drawable/ic_export_png" 
+        app:showAsAction="never" />
+</menu> 

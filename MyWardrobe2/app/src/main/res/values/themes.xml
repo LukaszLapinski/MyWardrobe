@@ -1,0 +1,266 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Ultra-modern dark theme -->
+    <style name="Theme.MyWardrobe" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <!-- Primary brand color -->
+        <item name="colorPrimary">@color/wardrobe_primary</item>
+        <item name="colorPrimaryVariant">@color/wardrobe_primary_dark</item>
+        <item name="colorOnPrimary">@color/wardrobe_text_primary</item>
+        
+        <!-- Secondary brand color -->
+        <item name="colorSecondary">@color/wardrobe_accent</item>
+        <item name="colorSecondaryVariant">@color/wardrobe_accent_dark</item>
+        <item name="colorOnSecondary">@color/black</item>
+        
+        <!-- Surface colors -->
+        <item name="colorSurface">@color/wardrobe_surface</item>
+        <item name="colorOnSurface">@color/wardrobe_text_primary</item>
+        <item name="android:colorBackground">@color/wardrobe_background</item>
+        <item name="colorOnBackground">@color/wardrobe_text_primary</item>
+        
+        <!-- Error colors -->
+        <item name="colorError">@color/wardrobe_error</item>
+        <item name="colorOnError">@color/black</item>
+        
+        <!-- Status bar color -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowTranslucentNavigation">true</item>
+        <item name="android:windowTranslucentStatus">true</item>
+        
+        <!-- Edge-to-edge support -->
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        
+        <!-- Text appearance -->
+        <item name="textAppearanceHeadline1">@style/TextAppearance.MyWardrobe.Headline1</item>
+        <item name="textAppearanceHeadline2">@style/TextAppearance.MyWardrobe.Headline2</item>
+        <item name="textAppearanceHeadline3">@style/TextAppearance.MyWardrobe.Headline3</item>
+        <item name="textAppearanceHeadline4">@style/TextAppearance.MyWardrobe.Headline4</item>
+        <item name="textAppearanceHeadline5">@style/TextAppearance.MyWardrobe.Headline5</item>
+        <item name="textAppearanceHeadline6">@style/TextAppearance.MyWardrobe.Headline6</item>
+        <item name="textAppearanceSubtitle1">@style/TextAppearance.MyWardrobe.Subtitle1</item>
+        <item name="textAppearanceSubtitle2">@style/TextAppearance.MyWardrobe.Subtitle2</item>
+        <item name="textAppearanceBody1">@style/TextAppearance.MyWardrobe.Body1</item>
+        <item name="textAppearanceBody2">@style/TextAppearance.MyWardrobe.Body2</item>
+        <item name="textAppearanceCaption">@style/TextAppearance.MyWardrobe.Caption</item>
+        <item name="textAppearanceButton">@style/TextAppearance.MyWardrobe.Button</item>
+        <item name="textAppearanceOverline">@style/TextAppearance.MyWardrobe.Overline</item>
+        
+        <!-- Component styling -->
+        <item name="materialCardViewStyle">@style/Widget.MyWardrobe.CardView</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.MyWardrobe.BottomSheetDialog</item>
+        <item name="floatingActionButtonStyle">@style/Widget.MyWardrobe.FloatingActionButton</item>
+        <item name="toolbarStyle">@style/Widget.MyWardrobe.Toolbar</item>
+        <item name="materialButtonStyle">@style/Widget.MyWardrobe.Button</item>
+        <item name="bottomNavigationStyle">@style/Widget.MyWardrobe.BottomNavigationView</item>
+        <item name="snackbarStyle">@style/Widget.MyWardrobe.Snackbar</item>
+        <item name="snackbarButtonStyle">@style/Widget.MyWardrobe.Snackbar.Button</item>
+    </style>
+    
+    <!-- Typography System -->
+    <style name="TextAppearance.MyWardrobe.Headline1" parent="TextAppearance.MaterialComponents.Headline1">
+        <item name="fontFamily">sans-serif-light</item>
+        <item name="android:fontFamily">sans-serif-light</item>
+        <item name="android:textSize">96sp</item>
+        <item name="android:letterSpacing">-0.015625</item>
+        <item name="android:textColor">@color/wardrobe_text_primary</item>
+    </style>
+    
+    <style name="TextAppearance.MyWardrobe.Headline2" parent="TextAppearance.MaterialComponents.Headline2">
+        <item name="fontFamily">sans-serif-light</item>
+        <item name="android:fontFamily">sans-serif-light</item>
+        <item name="android:textSize">60sp</item>
+        <item name="android:letterSpacing">-0.00833</item>
+        <item name="android:textColor">@color/wardrobe_text_primary</item>
+    </style>
+    
+    <style name="TextAppearance.MyWardrobe.Headline3" parent="TextAppearance.MaterialComponents.Headline3">
+        <item name="fontFamily">sans-serif</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">48sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textColor">@color/wardrobe_text_primary</item>
+    </style>
+    
+    <style name="TextAppearance.MyWardrobe.Headline4" parent="TextAppearance.MaterialComponents.Headline4">
+        <item name="fontFamily">sans-serif</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">34sp</item>
+        <item name="android:letterSpacing">0.00735</item>
+        <item name="android:textColor">@color/wardrobe_text_primary</item>
+    </style>
+    
+    <style name="TextAppearance.MyWardrobe.Headline5" parent="TextAppearance.MaterialComponents.Headline5">
+        <item name="fontFamily">sans-serif</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">24sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textColor">@color/wardrobe_text_primary</item>
+    </style>
+    
+    <style name="TextAppearance.MyWardrobe.Headline6" parent="TextAppearance.MaterialComponents.Headline6">
+        <item name="fontFamily">sans-serif-medium</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:letterSpacing">0.0125</item>
+        <item name="android:textColor">@color/wardrobe_text_primary</item>
+    </style>
+    
+    <style name="TextAppearance.MyWardrobe.Subtitle1" parent="TextAppearance.MaterialComponents.Subtitle1">
+        <item name="fontFamily">sans-serif</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:letterSpacing">0.00938</item>
+        <item name="android:textColor">@color/wardrobe_text_primary</item>
+    </style>
+    
+    <style name="TextAppearance.MyWardrobe.Subtitle2" parent="TextAppearance.MaterialComponents.Subtitle2">
+        <item name="fontFamily">sans-serif-medium</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:letterSpacing">0.00714</item>
+        <item name="android:textColor">@color/wardrobe_text_primary</item>
+    </style>
+    
+    <style name="TextAppearance.MyWardrobe.Body1" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="fontFamily">sans-serif</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:letterSpacing">0.03125</item>
+        <item name="android:textColor">@color/wardrobe_text_primary</item>
+    </style>
+    
+    <style name="TextAppearance.MyWardrobe.Body2" parent="TextAppearance.MaterialComponents.Body2">
+        <item name="fontFamily">sans-serif</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:letterSpacing">0.0178</item>
+        <item name="android:textColor">@color/wardrobe_text_primary</item>
+    </style>
+    
+    <style name="TextAppearance.MyWardrobe.Caption" parent="TextAppearance.MaterialComponents.Caption">
+        <item name="fontFamily">sans-serif</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:letterSpacing">0.03333</item>
+        <item name="android:textColor">@color/wardrobe_text_secondary</item>
+    </style>
+    
+    <style name="TextAppearance.MyWardrobe.Button" parent="TextAppearance.MaterialComponents.Button">
+        <item name="fontFamily">sans-serif-medium</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:letterSpacing">0.07143</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/wardrobe_text_primary</item>
+    </style>
+    
+    <style name="TextAppearance.MyWardrobe.Overline" parent="TextAppearance.MaterialComponents.Overline">
+        <item name="fontFamily">sans-serif</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">10sp</item>
+        <item name="android:letterSpacing">0.15</item>
+        <item name="android:textColor">@color/wardrobe_text_secondary</item>
+    </style>
+    
+    <!-- Component Styles -->
+    <!-- Modern Card with elevated styling -->
+    <style name="Widget.MyWardrobe.CardView" parent="Widget.MaterialComponents.CardView">
+        <item name="cardCornerRadius">16dp</item>
+        <item name="cardElevation">8dp</item>
+        <item name="cardBackgroundColor">@color/wardrobe_surface</item>
+        <item name="rippleColor">@color/wardrobe_primary_light</item>
+        <item name="strokeWidth">0dp</item>
+    </style>
+    
+    <!-- Bottom sheet with dramatic styling -->
+    <style name="ThemeOverlay.MyWardrobe.BottomSheetDialog" parent="ThemeOverlay.MaterialComponents.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.MyWardrobe.BottomSheet</item>
+    </style>
+    
+    <style name="Widget.MyWardrobe.BottomSheet" parent="Widget.MaterialComponents.BottomSheet">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.MyWardrobe.LargeComponent</item>
+        <item name="backgroundTint">@color/wardrobe_surface</item>
+        <item name="behavior_peekHeight">300dp</item>
+        <item name="behavior_fitToContents">true</item>
+        <item name="behavior_hideable">true</item>
+    </style>
+    
+    <style name="ShapeAppearance.MyWardrobe.LargeComponent" parent="ShapeAppearance.MaterialComponents.LargeComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopRight">28dp</item>
+        <item name="cornerSizeTopLeft">28dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+    </style>
+    
+    <!-- Modern floating action button -->
+    <style name="Widget.MyWardrobe.FloatingActionButton" parent="Widget.MaterialComponents.FloatingActionButton">
+        <item name="backgroundTint">@color/wardrobe_accent</item>
+        <item name="tint">@color/black</item>
+        <item name="rippleColor">@color/wardrobe_accent_dark</item>
+        <item name="elevation">8dp</item>
+        <item name="fabCustomSize">64dp</item>
+        <item name="maxImageSize">36dp</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.MyWardrobe.FAB</item>
+    </style>
+    
+    <style name="ShapeAppearance.MyWardrobe.FAB" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">16dp</item>
+    </style>
+    
+    <!-- Toolbar -->
+    <style name="Widget.MyWardrobe.Toolbar" parent="Widget.MaterialComponents.Toolbar">
+        <item name="android:background">@android:color/transparent</item>
+        <item name="android:elevation">0dp</item>
+        <item name="contentInsetStart">16dp</item>
+        <item name="titleTextAppearance">@style/TextAppearance.MyWardrobe.Toolbar.Title</item>
+        <item name="subtitleTextAppearance">@style/TextAppearance.MyWardrobe.Toolbar.Subtitle</item>
+    </style>
+    
+    <style name="TextAppearance.MyWardrobe.Toolbar.Title" parent="TextAppearance.MaterialComponents.Headline6">
+        <item name="android:textColor">@color/wardrobe_text_primary</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:letterSpacing">0.0125</item>
+    </style>
+    
+    <style name="TextAppearance.MyWardrobe.Toolbar.Subtitle" parent="TextAppearance.MaterialComponents.Subtitle1">
+        <item name="android:textColor">@color/wardrobe_text_secondary</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:letterSpacing">0.00714</item>
+    </style>
+    
+    <!-- Button styling -->
+    <style name="Widget.MyWardrobe.Button" parent="Widget.MaterialComponents.Button">
+        <item name="android:textAppearance">@style/TextAppearance.MyWardrobe.Button</item>
+        <item name="android:textColor">@color/black</item>
+        <item name="backgroundTint">@color/wardrobe_accent</item>
+        <item name="rippleColor">@color/wardrobe_accent_dark</item>
+        <item name="cornerRadius">12dp</item>
+        <item name="android:paddingStart">24dp</item>
+        <item name="android:paddingEnd">24dp</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:letterSpacing">0.05</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
+    
+    <!-- Bottom Navigation -->
+    <style name="Widget.MyWardrobe.BottomNavigationView" parent="Widget.MaterialComponents.BottomNavigationView">
+        <item name="backgroundTint">@color/wardrobe_surface</item>
+        <item name="itemIconTint">@color/wardrobe_accent</item>
+        <item name="itemTextColor">@color/wardrobe_text_primary</item>
+        <item name="itemRippleColor">@color/wardrobe_accent_light</item>
+        <item name="elevation">16dp</item>
+    </style>
+    
+    <!-- Snackbar styling -->
+    <style name="Widget.MyWardrobe.Snackbar" parent="Widget.MaterialComponents.Snackbar">
+        <item name="backgroundTint">@color/wardrobe_surface</item>
+        <item name="actionTextColorAlpha">1.0</item>
+    </style>
+    
+    <style name="Widget.MyWardrobe.Snackbar.Button" parent="Widget.MaterialComponents.Button.TextButton.Snackbar">
+        <item name="android:textColor">@color/wardrobe_accent</item>
+    </style>
+</resources> 

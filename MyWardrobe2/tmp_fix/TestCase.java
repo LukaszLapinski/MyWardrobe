@@ -1,0 +1,1 @@
+public class TestCase { public static void main(String[] args) { int mode = 0; final int RESIZE_TOP_RIGHT = 1; switch (mode) { case RESIZE_TOP_RIGHT: System.out.println("First case"); break; case RESIZE_TOP_RIGHT: System.out.println("Second case"); break; } } }

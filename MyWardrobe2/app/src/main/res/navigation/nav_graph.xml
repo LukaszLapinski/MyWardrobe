@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/startFragment">
+
+    <fragment
+        android:id="@+id/startFragment"
+        android:name="com.mywardrobe.ui.start.StartFragment"
+        android:label="Select Wardrobe"
+        tools:layout="@layout/fragment_start">
+
+        <action
+            android:id="@+id/action_startFragment_to_wardrobeViewFragment"
+            app:destination="@id/wardrobeViewFragment"
+            app:popUpTo="@id/startFragment"
+            app:popUpToInclusive="false" />
+            
+        <action
+            android:id="@+id/action_startFragment_to_addWardrobeFragment"
+            app:destination="@id/addWardrobeFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/wardrobeViewFragment"
+        android:name="com.mywardrobe.ui.wardrobe.WardrobeViewFragment"
+        android:label="Wardrobe View"
+        tools:layout="@layout/fragment_wardrobe_view">
+
+        <argument
+            android:name="wardrobeId"
+            app:argType="integer"
+            android:defaultValue="-1" />
+        <argument
+            android:name="cellSelectionMode"
+            app:argType="boolean"
+            android:defaultValue="false" />
+        <!-- Action to navigate to Add Clothing Fragment -->
+        <action
+            android:id="@+id/action_wardrobeViewFragment_to_addClothingFragment"
+            app:destination="@id/addClothingFragment" />
+        <!-- Action to navigate to Clothing Detail Fragment -->
+        <action
+            android:id="@+id/action_wardrobeViewFragment_to_clothingDetailFragment"
+            app:destination="@id/clothingDetailFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/addWardrobeFragment"
+        android:name="com.mywardrobe.ui.add_wardrobe.AddWardrobeFragment"
+        android:label="Add New Wardrobe"
+        tools:layout="@layout/fragment_add_wardrobe" >
+        <!-- Define arguments if needed for AddWardrobeFragment -->
+    </fragment>
+
+    <!-- Added AddClothingFragment Destination -->
+    <fragment
+        android:id="@+id/addClothingFragment"
+        android:name="com.mywardrobe.ui.addclothing.AddClothingFragment"
+        android:label="Add Clothing Item"
+        tools:layout="@layout/fragment_add_clothing">
+        <argument
+            android:name="wardrobeId"
+            app:argType="integer"
+            android:defaultValue="-1" />
+        <!-- Action to navigate back to wardrobe view with cell selection mode -->
+        <action
+            android:id="@+id/action_addClothingFragment_to_wardrobeViewFragment"
+            app:destination="@id/wardrobeViewFragment" />
+    </fragment>
+
+    <!-- Added ClothingDetailFragment Destination -->
+    <fragment
+        android:id="@+id/clothingDetailFragment"
+        android:name="com.mywardrobe.ui.details.ClothingDetailFragment" 
+        android:label="Clothing Details"
+        tools:layout="@layout/fragment_clothing_detail"> 
+        <argument
+            android:name="clothingItemId"
+            app:argType="integer"
+            android:defaultValue="-1" />
+    </fragment>
+
+    <!-- Define other destinations like ClothingDetailFragment etc. -->
+
+</navigation> 

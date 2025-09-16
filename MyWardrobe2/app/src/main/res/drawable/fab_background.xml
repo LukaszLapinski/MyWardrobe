@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Shadow -->
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="#33000000" />
+            <padding android:bottom="2dp" />
+        </shape>
+    </item>
+    <!-- Gradient background -->
+    <item>
+        <shape android:shape="oval">
+            <gradient
+                android:angle="135"
+                android:endColor="@color/wardrobe_accent_dark"
+                android:startColor="@color/wardrobe_accent" />
+        </shape>
+    </item>
+</layer-list> 

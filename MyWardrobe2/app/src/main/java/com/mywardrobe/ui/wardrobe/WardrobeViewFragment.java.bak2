@@ -1,0 +1,1624 @@
+package com.mywardrobe.ui.wardrobe;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.net.Uri;
+import android.os.Bundle;
+import android.text.TextUtils;
+import android.util.Log;
+import android.view.GestureDetector;
+import android.view.Gravity;
+import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuInflater;
+import android.view.MenuItem;
+import android.view.MotionEvent;
+import android.view.ScaleGestureDetector;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.RelativeLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.constraintlayout.widget.ConstraintLayout;
+import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.fragment.NavHostFragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
+
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.slider.RangeSlider;
+import com.mywardrobe.R;
+import com.mywardrobe.data.db.entity.Cell;
+import com.mywardrobe.data.model.ClothingItem;
+import com.mywardrobe.databinding.FragmentWardrobeViewBinding;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.ArrayList;
+
+import dagger.hilt.android.AndroidEntryPoint;
+
+@AndroidEntryPoint
+public class WardrobeViewFragment extends Fragment implements ClothingListAdapter.OnClothingItemClickListener {
+
+    private static final String TAG = "WardrobeViewFragment";
+    private static final String ARG_WARDROBE_ID = "wardrobeId";
+    
+    private WardrobeViewModel viewModel;
+    private FragmentWardrobeViewBinding binding;
+    private ClothingListAdapter clothingAdapter;
+    private int wardrobeId = -1;
+    private boolean cellSelectionMode = false;
+    
+    private final Map<Integer, View> cellViewMap = new HashMap<>();
+    private final MyDragListener dragListener = new MyDragListener();
+    
+    // Grid positioning variables
+    private float gridTopPercent = 0.1f;    // Default top position at 10% from top
+    private float gridLeftPercent = 0.1f;   // Default left position at 10% from left
+    private float gridWidthPercent = 0.8f;  // Default width at 80% of screen
+    private float gridHeightPercent = 0.6f; // Default height at 60% of screen
+    
+    private boolean isGridAdjustMode = false;
+    private MaterialCardView gridContainer;
+    private float lastTouchX, lastTouchY;
+    
+    // Constants for handling resize and drag operations
+    private static final int MODE_NONE = 0;
+    private static final int MODE_DRAG = 1;
+    private static final int MODE_RESIZE = 2;
+    
+    // Handle types for resizing
+    private static final int RESIZE_TOP_LEFT = 0;
+    private static final int RESIZE_TOP_RIGHT = 1;
+    private static final int RESIZE_BOTTOM_LEFT = 2;
+    private static final int RESIZE_BOTTOM_RIGHT = 3;
+    private static final int RESIZE_TOP = 4;
+    private static final int RESIZE_RIGHT = 5;
+    private static final int RESIZE_BOTTOM = 6;
+    private static final int RESIZE_LEFT = 7;
+    
+    private static final float BORDER_TOUCH_THRESHOLD = 40f; // px
+    
+    private int mode = MODE_NONE;
+    private float oldDist = 1f;
+    private int pointerCount = 0;
+    private float secondTouchX, secondTouchY;
+    
+    private ScaleGestureDetector scaleGestureDetector;
+    private float initialSpan;
+    private float initialGridWidth;
+    private float initialGridHeight;
+    
+    private static final String PREFS_NAME = "WardrobeGridPrefs";
+    private static final String KEY_GRID_LEFT = "gridLeftPercent_";
+    private static final String KEY_GRID_TOP = "gridTopPercent_";
+    private static final String KEY_GRID_WIDTH = "gridWidthPercent_";
+    private static final String KEY_GRID_HEIGHT = "gridHeightPercent_";
+    
+    // Remove redundant corner/edge constants
+    private float startX, startY;
+    private float startGridLeft, startGridTop, startGridWidth, startGridHeight;
+    
+    private View protectiveOverlay;
+    private List<View> resizeHandles = new ArrayList<>();
+    private MenuItem gridAdjustMenuItem;
+    
+    private int gridRows = 3; // Default grid size
+    private int gridCols = 3;
+    private int cellWidth;
+    private int cellHeight;
+    
+    // Constants for drag handles
+    private static final int DRAG_NONE = 0;
+    private static final int DRAG_TOP_LEFT = 1;
+    private static final int DRAG_TOP_RIGHT = 2;
+    private static final int DRAG_BOTTOM_LEFT = 3;
+    private static final int DRAG_BOTTOM_RIGHT = 4;
+    private static final int DRAG_TOP = 5;
+    private static final int DRAG_BOTTOM = 6;
+    private static final int DRAG_LEFT = 7;
+    private static final int DRAG_RIGHT = 8;
+    
+    // Track which handle is being dragged
+    private int activeDragHandle = DRAG_NONE;
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        viewModel = new ViewModelProvider(this).get(WardrobeViewModel.class);
+        
+        // Get wardrobe ID from arguments
+        if (getArguments() != null) {
+            // Log.d(TAG, "Bundle arguments found: " + getArguments().toString()); // Removed
+            
+            // Use exact argument names as defined in nav_graph.xml
+            wardrobeId = getArguments().getInt("wardrobeId", -1);
+            cellSelectionMode = getArguments().getBoolean("cellSelectionMode", false);
+            
+            Log.d(TAG, "Initialized with wardrobeId=" + wardrobeId + ", cellSelectionMode=" + cellSelectionMode); // Keep init log
+        } else {
+            // Log.d(TAG, "No bundle arguments found"); // Removed
+        }
+        
+        setHasOptionsMenu(true); // Enable options menu
+    }
+
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+                             @Nullable Bundle savedInstanceState) {
+        binding = FragmentWardrobeViewBinding.inflate(inflater, container, false);
+        return binding.getRoot();
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        
+        // Load saved grid settings
+        loadGridSettings();
+        
+        // Initialize scale gesture detector
+        scaleGestureDetector = new ScaleGestureDetector(requireContext(), new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            @Override
+            public boolean onScaleBegin(ScaleGestureDetector detector) {
+                initialSpan = detector.getCurrentSpan();
+                initialGridWidth = gridWidthPercent;
+                initialGridHeight = gridHeightPercent;
+                // Log.d(TAG, "Scale begin: span=" + initialSpan + ", initial grid size: " + initialGridWidth + "x" + initialGridHeight); // Removed
+                return true;
+            }
+            
+            @Override
+            public boolean onScale(ScaleGestureDetector detector) {
+                if (!isGridAdjustMode) return false;
+                
+                float spanDelta = detector.getCurrentSpan() - initialSpan;
+                float spanDeltaFactor = spanDelta / (getResources().getDisplayMetrics().widthPixels / 2);
+                
+                // Apply scale to both width and height
+                float newWidth = initialGridWidth + spanDeltaFactor;
+                float newHeight = initialGridHeight + spanDeltaFactor;
+                
+                // Enforce minimum and maximum grid size
+                newWidth = Math.max(0.2f, Math.min(1.0f, newWidth));
+                newHeight = Math.max(0.2f, Math.min(1.0f, newHeight));
+                
+                // Apply the new grid size
+                gridWidthPercent = newWidth;
+                gridHeightPercent = newHeight;
+                
+                // Log.d(TAG, "Scale: " + detector.getScaleFactor() + 
+                //          ", span delta: " + spanDelta + 
+                //          ", new grid size: " + gridWidthPercent + "x" + gridHeightPercent); // Removed
+                
+                // Redraw grid with new size
+                redrawGrid();
+                return true;
+            }
+            
+            @Override
+            public void onScaleEnd(ScaleGestureDetector detector) {
+                // Save grid settings after scaling is complete
+                if (isGridAdjustMode) {
+                    saveGridSettings(); // Keep logic, remove log from inside saveGridSettings
+                }
+            }
+        });
+        
+        // Set up the action bar
+        setupActionBar();
+        
+        setupRecyclerView();
+        setupObservers();
+        
+        // Load wardrobe grid with the ID from arguments
+        if (wardrobeId != -1) {
+            Log.d(TAG, "Loading wardrobe ID: " + wardrobeId); // Keep load trigger log
+            viewModel.loadGrid(wardrobeId);
+        } else {
+            // Default fallback
+            Log.w(TAG, "No wardrobe ID provided, loading default ID 1");
+            viewModel.loadGrid(1);
+        }
+        
+        // Setup FAB click handler
+        binding.fabAddClothing.setOnClickListener(v -> {
+            // Navigate to add clothing fragment
+            Bundle args = new Bundle();
+            args.putInt("wardrobeId", wardrobeId);
+            NavHostFragment.findNavController(this)
+                    .navigate(R.id.action_wardrobeViewFragment_to_addClothingFragment, args);
+        });
+        
+        // Set touch listener directly on the fragment's root view
+        // binding.getRoot().setOnTouchListener(this::handleTouch); // Comment out if touch handler is only for grid adjust
+        
+        // Show message if in cell selection mode
+        if (cellSelectionMode) {
+            Toast.makeText(requireContext(), "Tap a cell to assign the clothing item", Toast.LENGTH_LONG).show();
+            // Hide the FAB when in cell selection mode
+            binding.fabAddClothing.setVisibility(View.GONE);
+        }
+    }
+    
+    private boolean handleTouch(View v, MotionEvent event) {
+        if (!isGridAdjustMode) return false;
+        
+        boolean scaleHandled = scaleGestureDetector.onTouchEvent(event);
+        if (scaleGestureDetector.isInProgress()) return true;
+        
+        int screenWidth = getResources().getDisplayMetrics().widthPixels;
+        int screenHeight = getResources().getDisplayMetrics().heightPixels;
+        int gridLeft = (int)(screenWidth * gridLeftPercent);
+        int gridTop = (int)(screenHeight * gridTopPercent);
+        int gridRight = gridLeft + (int)(screenWidth * gridWidthPercent);
+        int gridBottom = gridTop + (int)(screenHeight * gridHeightPercent);
+        pointerCount = event.getPointerCount();
+        
+        // Use getRawX/Y for more accurate positioning relative to screen
+        float x = event.getRawX();
+        float y = event.getRawY();
+        
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                lastTouchX = x;
+                lastTouchY = y;
+                
+                // Check corners first (they have priority)
+                if (Math.abs(x - gridLeft) < BORDER_TOUCH_THRESHOLD && Math.abs(y - gridTop) < BORDER_TOUCH_THRESHOLD) {
+                    mode = RESIZE_TOP_LEFT;
+                    Log.d(TAG, "Grabbing TOP-LEFT corner");
+                } else if (Math.abs(x - gridRight) < BORDER_TOUCH_THRESHOLD && Math.abs(y - gridTop) < BORDER_TOUCH_THRESHOLD) {
+                    mode = RESIZE_TOP_RIGHT;
+                    Log.d(TAG, "Grabbing TOP-RIGHT corner");
+                } else if (Math.abs(x - gridLeft) < BORDER_TOUCH_THRESHOLD && Math.abs(y - gridBottom) < BORDER_TOUCH_THRESHOLD) {
+                    mode = RESIZE_BOTTOM_LEFT;
+                    Log.d(TAG, "Grabbing BOTTOM-LEFT corner");
+                } else if (Math.abs(x - gridRight) < BORDER_TOUCH_THRESHOLD && Math.abs(y - gridBottom) < BORDER_TOUCH_THRESHOLD) {
+                    mode = RESIZE_BOTTOM_RIGHT;
+                    Log.d(TAG, "Grabbing BOTTOM-RIGHT corner");
+                }
+                // Then check edges
+                else if (Math.abs(x - gridLeft) < BORDER_TOUCH_THRESHOLD) {
+                    mode = RESIZE_LEFT;
+                    Log.d(TAG, "Grabbing LEFT border");
+                } else if (Math.abs(x - gridRight) < BORDER_TOUCH_THRESHOLD) {
+                    mode = RESIZE_RIGHT;
+                    Log.d(TAG, "Grabbing RIGHT border");
+                } else if (Math.abs(y - gridTop) < BORDER_TOUCH_THRESHOLD) {
+                    mode = RESIZE_TOP;
+                    Log.d(TAG, "Grabbing TOP border");
+                } else if (Math.abs(y - gridBottom) < BORDER_TOUCH_THRESHOLD) {
+                    mode = RESIZE_BOTTOM;
+                    Log.d(TAG, "Grabbing BOTTOM border");
+                } 
+                // Finally check inside or outside
+                else if (x > gridLeft && x < gridRight && y > gridTop && y < gridBottom) {
+                    // Start in NONE mode, will switch to DRAG if second finger touches
+                    mode = MODE_NONE;
+                    Log.d(TAG, "Touched inside grid");
+                } else {
+                    mode = MODE_NONE;
+                }
+                return true;
+                
+            case MotionEvent.ACTION_POINTER_DOWN:
+                // If inside grid or already in NONE mode, and exactly 2 fingers down
+                if (event.getPointerCount() == 2) {
+                    mode = MODE_DRAG;
+                    // Use the pointer that just went down
+                    int pointerIndex = event.getActionIndex();
+                    lastTouchX = event.getRawX(); // Use current position
+                    lastTouchY = event.getRawY();
+                    Log.d(TAG, "Second finger down - DRAG mode enabled");
+                }
+                return true;
+                
+            case MotionEvent.ACTION_MOVE:
+                if (mode == MODE_NONE) return true;
+                
+                // Calculate movement delta with dampening for smoother motion
+                float dx = (x - lastTouchX) * 0.8f; // Apply dampening factor
+                float dy = (y - lastTouchY) * 0.8f;
+                float deltaXPercent = dx / screenWidth;
+                float deltaYPercent = dy / screenHeight;
+                
+                // Apply dampening for smoother movement
+                if (Math.abs(deltaXPercent) > 0.05f) deltaXPercent *= 0.7f; // Further dampen large movements
+                if (Math.abs(deltaYPercent) > 0.05f) deltaYPercent *= 0.7f;
+                
+                float newLeftPercent, newWidthPercent, newTopPercent, newHeightPercent;
+                float maxLeftPercent, maxTopPercent;
+                
+                switch (mode) {
+                    case MODE_DRAG:
+                        // Don't require two fingers to continue the drag once started
+                        gridLeftPercent = Math.min(0.9f, Math.max(0f, gridLeftPercent + deltaXPercent));
+                        gridTopPercent = Math.min(0.9f, Math.max(0f, gridTopPercent + deltaYPercent));
+                        break;
+                        
+                    case RESIZE_LEFT:
+                        newLeftPercent = gridLeftPercent + deltaXPercent;
+                        maxLeftPercent = gridLeftPercent + gridWidthPercent - 0.1f;
+                        if (newLeftPercent >= 0 && newLeftPercent < maxLeftPercent) {
+                            float widthChange = gridLeftPercent - newLeftPercent;
+                            gridLeftPercent = newLeftPercent;
+                            gridWidthPercent += widthChange;
+                        }
+                        break;
+                        
+                    case RESIZE_RIGHT:
+                        newWidthPercent = gridWidthPercent + deltaXPercent;
+                        if (newWidthPercent >= 0.1f && gridLeftPercent + newWidthPercent <= 1.0f) {
+                            gridWidthPercent = newWidthPercent;
+                        }
+                        break;
+                        
+                    case RESIZE_TOP:
+                        newTopPercent = gridTopPercent + deltaYPercent;
+                        maxTopPercent = gridTopPercent + gridHeightPercent - 0.1f;
+                        if (newTopPercent >= 0 && newTopPercent < maxTopPercent) {
+                            float heightChange = gridTopPercent - newTopPercent;
+                            gridTopPercent = newTopPercent;
+                            gridHeightPercent += heightChange;
+                        }
+                        break;
+                        
+                    case RESIZE_BOTTOM:
+                        newHeightPercent = gridHeightPercent + deltaYPercent;
+                        if (newHeightPercent >= 0.1f && gridTopPercent + newHeightPercent <= 1.0f) {
+                            gridHeightPercent = newHeightPercent;
+                        }
+                        break;
+                        
+                    case RESIZE_TOP_LEFT:
+                        // Handle LEFT resize
+                        newLeftPercent = gridLeftPercent + deltaXPercent;
+                        maxLeftPercent = gridLeftPercent + gridWidthPercent - 0.1f;
+                        
+                        if (newLeftPercent >= 0 && newLeftPercent < maxLeftPercent) {
+                            float widthChange = gridLeftPercent - newLeftPercent;
+                            gridLeftPercent = newLeftPercent;
+                            gridWidthPercent += widthChange;
+                        }
+                        
+                        // Handle TOP resize
+                        newTopPercent = gridTopPercent + deltaYPercent;
+                        maxTopPercent = gridTopPercent + gridHeightPercent - 0.1f;
+                        
+                        if (newTopPercent >= 0 && newTopPercent < maxTopPercent) {
+                            float heightChange = gridTopPercent - newTopPercent;
+                            gridTopPercent = newTopPercent;
+                            gridHeightPercent += heightChange;
+                        }
+                        break;
+                        
+                    case RESIZE_TOP_RIGHT:
+                        // Handle RIGHT resize
+                        newWidthPercent = gridWidthPercent + deltaXPercent;
+                        if (newWidthPercent >= 0.1f && gridLeftPercent + newWidthPercent <= 1.0f) {
+                            gridWidthPercent = newWidthPercent;
+                        }
+                        
+                        // Handle TOP resize
+                        newTopPercent = gridTopPercent + deltaYPercent;
+                        maxTopPercent = gridTopPercent + gridHeightPercent - 0.1f;
+                        
+                        if (newTopPercent >= 0 && newTopPercent < maxTopPercent) {
+                            float heightChange = gridTopPercent - newTopPercent;
+                            gridTopPercent = newTopPercent;
+                            gridHeightPercent += heightChange;
+                        }
+                        break;
+                        
+                    case RESIZE_BOTTOM_LEFT:
+                        // Handle LEFT resize
+                        newLeftPercent = gridLeftPercent + deltaXPercent;
+                        maxLeftPercent = gridLeftPercent + gridWidthPercent - 0.1f;
+                        
+                        if (newLeftPercent >= 0 && newLeftPercent < maxLeftPercent) {
+                            float widthChange = gridLeftPercent - newLeftPercent;
+                            gridLeftPercent = newLeftPercent;
+                            gridWidthPercent += widthChange;
+                        }
+                        
+                        // Handle BOTTOM resize
+                        newHeightPercent = gridHeightPercent + deltaYPercent;
+                        if (newHeightPercent >= 0.1f && gridTopPercent + newHeightPercent <= 1.0f) {
+                            gridHeightPercent = newHeightPercent;
+                        }
+                        break;
+                        
+                    case RESIZE_BOTTOM_RIGHT:
+                        // Handle RIGHT resize
+                        newWidthPercent = gridWidthPercent + deltaXPercent;
+                        if (newWidthPercent >= 0.1f && gridLeftPercent + newWidthPercent <= 1.0f) {
+                            gridWidthPercent = newWidthPercent;
+                        }
+                        
+                        // Handle BOTTOM resize
+                        newHeightPercent = gridHeightPercent + deltaYPercent;
+                        if (newHeightPercent >= 0.1f && gridTopPercent + newHeightPercent <= 1.0f) {
+                            gridHeightPercent = newHeightPercent;
+                        }
+                        break;
+                }
+                
+                // Save current position for next delta calculation
+                lastTouchX = x;
+                lastTouchY = y;
+                
+                // Always redraw the grid when moving
+                redrawGrid();
+                return true;
+                
+            case MotionEvent.ACTION_POINTER_UP:
+                if (mode == MODE_DRAG) {
+                    // Only reset drag mode when the second-to-last finger is lifted
+                    if (event.getPointerCount() <= 2) {
+                        mode = MODE_NONE;
+                        saveGridSettings();
+                    }
+                }
+                return true;
+                
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL:
+                if (mode != MODE_NONE) {
+                    saveGridSettings();
+                }
+                mode = MODE_NONE;
+                return true;
+        }
+        
+        return true;
+    }
+    
+    // private float getFingerSpacing(MotionEvent event) { ... } // Keep method, remove internal log if any
+    
+    private void redrawGrid() {
+        if (isAdded() && getActivity() != null) {
+            List<Cell> currentCells = viewModel.uiState.getValue().getCells();
+            if (currentCells != null) {
+                drawGrid(currentCells);
+                // Don't save settings here - only save when user finishes a gesture
+            }
+        }
+    }
+    
+    private void setupActionBar() {
+        AppCompatActivity activity = (AppCompatActivity) requireActivity();
+        if (activity.getSupportActionBar() != null) {
+            activity.getSupportActionBar().setTitle("Wardrobe View");
+            activity.getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        }
+    }
+    
+    @Override
+    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
+        inflater.inflate(R.menu.menu_wardrobe_view, menu);
+        MenuItem adjustGridItem = menu.findItem(R.id.action_adjust_grid);
+        if (adjustGridItem != null) {
+            adjustGridItem.setTitle(isGridAdjustMode ? "Exit Grid Edit Mode" : "Toggle Grid Edit Mode");
+        }
+        super.onCreateOptionsMenu(menu, inflater);
+    }
+    
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        if (item.getItemId() == R.id.action_reset_contents) {
+            viewModel.resetGridContents(wardrobeId);
+            return true;
+        } else if (item.getItemId() == R.id.action_adjust_grid) {
+            toggleGridAdjustMode();
+            return true;
+        } else if (item.getItemId() == R.id.action_refresh_items) {
+            Log.d(TAG, "Refresh items action triggered via menu"); // Keep action trigger log
+            viewModel.forceRefreshItems();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+    
+    private void toggleGridAdjustMode() {
+        isGridAdjustMode = !isGridAdjustMode;
+        
+        // Make sure we have our overlay view
+        if (protectiveOverlay == null) {
+            setupProtectiveOverlay();
+        }
+        
+        if (isGridAdjustMode) {
+            // Entering grid adjustment mode
+            setupResizeHandles();
+            
+            // Show the resize handles
+            for (View handle : resizeHandles) {
+                handle.setVisibility(View.VISIBLE);
+            }
+            
+            // Show the overlay with semi-transparent background
+            protectiveOverlay.setVisibility(View.VISIBLE);
+            
+            // Update the menu item to show "Done"
+            if (gridAdjustMenuItem != null) {
+                gridAdjustMenuItem.setTitle("Done");
+            }
+            
+            // Show toast to guide the user
+            Toast.makeText(getContext(), "Drag corners or edges to resize. Drag inside to move.", Toast.LENGTH_SHORT).show();
+        } else {
+            // Exiting grid adjustment mode
+            
+            // Hide all resize handles
+            for (View handle : resizeHandles) {
+                handle.setVisibility(View.GONE);
+            }
+            
+            // Hide the overlay
+            protectiveOverlay.setVisibility(View.INVISIBLE);
+            
+            // Update the menu item to show "Adjust Grid"
+            if (gridAdjustMenuItem != null) {
+                gridAdjustMenuItem.setTitle("Adjust Grid");
+            }
+            
+            // Save the current grid settings
+            saveGridSettings();
+        }
+        
+        // Refresh the grid display
+        refreshWardrobeGrid();
+    }
+    
+    private void setupRecyclerView() {
+        // Log.d(TAG, "setupRecyclerView called"); // Removed
+    }
+    
+    private void setupObservers() {
+        viewModel.cells.observe(getViewLifecycleOwner(), cells -> {
+            if (cells != null) {
+                // Log.d(TAG, "Cells observer triggered redraw"); // Removed
+                drawGrid(cells);
+            }
+        });
+        viewModel.uiState.observe(getViewLifecycleOwner(), uiState -> {
+            if (uiState != null && !uiState.isEmpty()) {
+                Log.d(TAG, "UI state observer triggered redraw"); // Keep this one
+                drawGrid(uiState.getCells());
+            }
+        });
+        viewModel.backgroundImageUri.observe(getViewLifecycleOwner(), uri -> {
+            if (uri != null && !uri.isEmpty()) {
+                binding.imageViewWardrobeBackground.setImageURI(android.net.Uri.parse(uri));
+            } else {
+                binding.imageViewWardrobeBackground.setImageResource(R.drawable.ic_placeholder_image);
+            }
+        });
+    }
+
+    private void drawGrid(List<Cell> cells) {
+        binding.gridContainer.removeAllViews();
+        cellViewMap.clear();
+        if (cells == null || cells.isEmpty()) {
+            // Toast.makeText(...); // Keep toast
+            return;
+        }
+        if (viewModel.uiState.getValue() != null) {
+            // Keep the state debug block for now
+            Map<Integer, List<ClothingItem>> itemsInCells = viewModel.uiState.getValue().getItemsInCells();
+            // Log.d(TAG, "========== WARDROBE STATE DEBUG =========="); // Can comment this out later if needed
+            // Log.d(TAG, "Items in cells map contains entries for " + itemsInCells.size() + " cells");
+            // Log.d(TAG, "Total cells in grid: " + cells.size());
+            // Log.d(TAG, "Cell IDs in grid:");
+            // for (Cell cell : cells) { Log.d(TAG, "  Cell[" + cell.id + "]: row=" + cell.row + ", col=" + cell.col); }
+            // Log.d(TAG, "Item assignments by cell:");
+            // for (Map.Entry<Integer, List<ClothingItem>> entry : itemsInCells.entrySet()) {
+            //     Log.d(TAG, "Cell ID " + entry.getKey() + " contains " + entry.getValue().size() + " items");
+            //     for (ClothingItem item : entry.getValue()) { Log.d(TAG, "  - Item: " + item.id + " - " + item.name + " (image: " + item.imageUri + ")"); }
+            // }
+            // for (Cell cell : cells) { if (!itemsInCells.containsKey(cell.id) || itemsInCells.get(cell.id).isEmpty()) { Log.d(TAG, "Cell " + cell.id + " has no items assigned"); } }
+            // Log.d(TAG, "==========================================");
+        } else {
+            Log.e(TAG, "UI state is null when drawing grid!");
+        }
+        
+        // Find max row and column for sizing calculations
+        int maxRow = 0;
+        int maxCol = 0;
+        for (Cell cell : cells) {
+            maxRow = Math.max(maxRow, cell.row);
+            maxCol = Math.max(maxCol, cell.col);
+        }
+        
+        // Add 1 because indices are 0-based
+        int totalRows = maxRow + 1;
+        int totalCols = maxCol + 1;
+        
+        // Get container dimensions
+        int containerWidth = binding.gridContainer.getWidth();
+        int containerHeight = binding.gridContainer.getHeight();
+        
+        if (containerWidth == 0) {
+            containerWidth = getResources().getDisplayMetrics().widthPixels;
+        }
+        
+        if (containerHeight == 0) {
+            containerHeight = getResources().getDisplayMetrics().heightPixels;
+        }
+        
+        // Calculate grid dimensions based on percentages
+        int gridLeft = (int)(containerWidth * gridLeftPercent);
+        int gridTop = (int)(containerHeight * gridTopPercent);
+        int gridWidth = (int)(containerWidth * gridWidthPercent);
+        int gridHeight = (int)(containerHeight * gridHeightPercent);
+        
+        // Create a visual container for the grid to show its boundaries
+        gridContainer = new MaterialCardView(requireContext());
+        gridContainer.setCardBackgroundColor(Color.TRANSPARENT);
+        gridContainer.setStrokeColor(isGridAdjustMode ? Color.GREEN : Color.RED);
+        gridContainer.setStrokeWidth(isGridAdjustMode ? 8 : 2);
+        
+        ConstraintLayout.LayoutParams containerParams = new ConstraintLayout.LayoutParams(
+                gridWidth, gridHeight);
+        containerParams.setMargins(gridLeft, gridTop, 0, 0);
+        containerParams.startToStart = ConstraintLayout.LayoutParams.PARENT_ID;
+        containerParams.topToTop = ConstraintLayout.LayoutParams.PARENT_ID;
+        
+        gridContainer.setLayoutParams(containerParams);
+        
+        binding.gridContainer.addView(gridContainer);
+        
+        // Create a new ConstraintLayout inside the visual container to hold the cells
+        ConstraintLayout cellsContainer = new ConstraintLayout(requireContext());
+        cellsContainer.setLayoutParams(new ConstraintLayout.LayoutParams(
+                ConstraintLayout.LayoutParams.MATCH_PARENT,
+                ConstraintLayout.LayoutParams.MATCH_PARENT));
+        gridContainer.addView(cellsContainer);
+        
+        // Calculate cell dimensions based on the grid size
+        int cellWidth = gridWidth / totalCols;
+        int cellHeight = gridHeight / totalRows;
+
+        // Log dimensions for debugging
+        Log.d(TAG, "Container dimensions: " + containerWidth + "x" + containerHeight);
+        Log.d(TAG, "Grid position: left=" + gridLeft + ", top=" + gridTop + 
+              ", width=" + gridWidth + ", height=" + gridHeight);
+        Log.d(TAG, "Grid dimensions: " + totalRows + "x" + totalCols);
+        Log.d(TAG, "Cell dimensions: " + cellWidth + "x" + cellHeight + "px");
+        Log.d(TAG, "Grid adjust mode: " + isGridAdjustMode);
+        
+        // Log the cells and create views
+        for (Cell cell : cells) {
+            Log.d(TAG, "Drawing cell: " + cell.id + " at position (" + cell.row + "," + cell.col + ")");
+            
+            // Create the cell view
+            MaterialCardView cellView = createCellView(requireContext(), cell);
+            
+            // Calculate cell position within the grid area - now relative to the cells container
+            int leftMargin = cell.col * cellWidth;
+            int topMargin = cell.row * cellHeight;
+            
+            // Set explicit width and height - using both dimensions now
+            ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(
+                    cellWidth * cell.colSpan, 
+                    cellHeight * cell.rowSpan);
+            
+            params.setMargins(leftMargin, topMargin, 0, 0);
+            
+            // Make sure the cell is visible by positioning it properly
+            params.startToStart = ConstraintLayout.LayoutParams.PARENT_ID;
+            params.topToTop = ConstraintLayout.LayoutParams.PARENT_ID;
+            
+            cellView.setLayoutParams(params);
+            
+            // Add to the cells container instead of the main grid container
+            cellsContainer.addView(cellView);
+            
+            // Store reference in map
+            cellViewMap.put(cell.id, cellView);
+            
+            // Log cell position and dimensions for debugging
+            Log.d(TAG, "Cell " + cell.id + " positioned at (" + leftMargin + "," + topMargin + ") with size " + 
+                  (cellWidth * cell.colSpan) + "x" + (cellHeight * cell.rowSpan));
+        }
+        
+        // Add a transparent overlay to prevent cell taps when in adjustment mode
+        if (isGridAdjustMode) {
+            setupProtectiveOverlay();
+        }
+        
+        // Add resize handles to the corners and edges when in grid adjust mode
+        if (isGridAdjustMode) {
+            setupResizeHandles();
+        }
+        
+        // Make sure the cells have proper clickability based on the current mode
+        for (Integer cellId : cellViewMap.keySet()) {
+            View view = cellViewMap.get(cellId);
+            if (view instanceof MaterialCardView) {
+                updateCellViewClickability((MaterialCardView) view, !isGridAdjustMode);
+                // Additional check to ensure clickability
+                MaterialCardView cardView = (MaterialCardView) view;
+                if (!isGridAdjustMode && (!cardView.isClickable() || !cardView.isFocusable())) {
+                    Log.e(TAG, "Cell " + cellId + " should be clickable but isn't - fixing");
+                    cardView.setClickable(true);
+                    cardView.setFocusable(true);
+                    cardView.setAlpha(1.0f);
+                }
+            }
+        }
+    }
+
+    /**
+     * Updates cell views to be clickable or not based on current selection mode
+     */
+    private void updateCellViewClickability(MaterialCardView cellView, boolean clickable) {
+        if (cellView != null) {
+            cellView.setClickable(clickable);
+            cellView.setFocusable(clickable);
+            if (clickable) {
+                cellView.setAlpha(1.0f);
+            } else {
+                cellView.setAlpha(0.5f);
+            }
+        }
+    }
+
+    /**
+     * Called when a cell is clicked in cell selection mode
+     */
+    private void assignClothingToCell(int cellId) {
+        Log.d(TAG, "============ ASSIGNING CLOTHING TO CELL ============");
+        Log.d(TAG, "Attempting to assign clothing to cell ID: " + cellId);
+        
+        try {
+            // Get the AddClothingViewModel from the activity
+            Log.d(TAG, "Getting AddClothingViewModel from activity");
+            AddClothingViewModel addViewModel = new ViewModelProvider(requireActivity())
+                    .get(AddClothingViewModel.class);
+            
+            // Save the clothing item to the cell
+            Log.d(TAG, "About to call saveClothingToCell with cell ID: " + cellId);
+            addViewModel.saveClothingToCell(cellId);
+            Log.d(TAG, "saveClothingToCell call completed");
+            
+            // Exit cell selection mode immediately
+            cellSelectionMode = false;
+            Log.d(TAG, "Exited cell selection mode");
+            
+            // Show success message and show FAB again
+            Toast.makeText(requireContext(), "Item assigned to cell", Toast.LENGTH_SHORT).show();
+            binding.fabAddClothing.setVisibility(View.VISIBLE);
+            
+            // Force refresh on a delay to update UI
+            binding.getRoot().postDelayed(() -> {
+                Log.d(TAG, "Forced refresh after cell assignment");
+                viewModel.forceRefreshItems();
+            }, 300); // Restore delay
+            
+        } catch (Exception e) {
+            Log.e(TAG, "Error assigning item to cell", e);
+            Toast.makeText(requireContext(), "Error assigning item to cell", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    public void onClothingItemClick(ClothingItem item) {
+        Toast.makeText(requireContext(), "Clicked on: " + item.name, Toast.LENGTH_SHORT).show();
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        binding = null;
+    }
+
+    private void saveGridSettings() {
+        // Save the current grid settings to SharedPreferences
+        SharedPreferences prefs = getActivity().getSharedPreferences("WardrobeSettings", Context.MODE_PRIVATE);
+        SharedPreferences.Editor editor = prefs.edit();
+        editor.putFloat("gridLeftPercent", gridLeftPercent);
+        editor.putFloat("gridTopPercent", gridTopPercent);
+        editor.putFloat("gridWidthPercent", gridWidthPercent);
+        editor.putFloat("gridHeightPercent", gridHeightPercent);
+        editor.apply();
+        
+        Log.d(TAG, "Grid settings saved: left=" + gridLeftPercent + 
+                ", top=" + gridTopPercent + 
+                ", width=" + gridWidthPercent + 
+                ", height=" + gridHeightPercent);
+    }
+    
+    private void loadGridSettings() {
+        // Load saved grid settings from SharedPreferences
+        SharedPreferences prefs = getActivity().getSharedPreferences("WardrobeSettings", Context.MODE_PRIVATE);
+        gridLeftPercent = prefs.getFloat("gridLeftPercent", 0.1f); // Default 10% from left
+        gridTopPercent = prefs.getFloat("gridTopPercent", 0.1f);   // Default 10% from top
+        gridWidthPercent = prefs.getFloat("gridWidthPercent", 0.8f); // Default 80% width
+        gridHeightPercent = prefs.getFloat("gridHeightPercent", 0.7f); // Default 70% height
+        
+        Log.d(TAG, "Grid settings loaded: left=" + gridLeftPercent + 
+                ", top=" + gridTopPercent + 
+                ", width=" + gridWidthPercent + 
+                ", height=" + gridHeightPercent);
+    }
+
+    private void drawResizeHandles(Canvas canvas) {
+        if (canvas == null) return;
+        
+        // Calculate screen dimensions
+        int screenWidth = canvas.getWidth();
+        int screenHeight = canvas.getHeight();
+        
+        // Increase handle size to 6% of the larger screen dimension for easier touch targeting
+        float handleSize = Math.max(screenWidth, screenHeight) * 0.06f;
+        float halfHandleSize = handleSize / 2;
+        
+        // Make handles more visible when in grid adjust mode
+        int handleColor = Color.YELLOW;
+        int handleAlpha = isGridAdjustMode ? 100 : 30; // More visible when in grid adjust mode
+        Paint handlePaint = new Paint();
+        handlePaint.setColor(Color.argb(handleAlpha, Color.red(handleColor), Color.green(handleColor), Color.blue(handleColor)));
+        
+        // Get current grid dimensions
+        float left = gridLeftPercent * screenWidth;
+        float top = gridTopPercent * screenHeight;
+        float right = left + (gridWidthPercent * screenWidth);
+        float bottom = top + (gridHeightPercent * screenHeight);
+        
+        Log.d(TAG, "Drawing resize handles at L:" + left + " T:" + top + " R:" + right + " B:" + bottom);
+        
+        // Draw border around the grid for better visibility
+        Paint borderPaint = new Paint();
+        borderPaint.setStyle(Paint.Style.STROKE);
+        borderPaint.setColor(Color.WHITE);
+        borderPaint.setStrokeWidth(isGridAdjustMode ? 4 : 2);
+        canvas.drawRect(left, top, right, bottom, borderPaint);
+        
+        // Only draw handles when in grid adjust mode
+        if (!isGridAdjustMode) return;
+        
+        // Draw corner handles
+        canvas.drawRect(left - halfHandleSize, top - halfHandleSize, left + halfHandleSize, top + halfHandleSize, handlePaint);               // Top-Left
+        canvas.drawRect(right - halfHandleSize, top - halfHandleSize, right + halfHandleSize, top + halfHandleSize, handlePaint);             // Top-Right
+        canvas.drawRect(left - halfHandleSize, bottom - halfHandleSize, left + halfHandleSize, bottom + halfHandleSize, handlePaint);         // Bottom-Left
+        canvas.drawRect(right - halfHandleSize, bottom - halfHandleSize, right + halfHandleSize, bottom + halfHandleSize, handlePaint);       // Bottom-Right
+        
+        // Draw edge handles
+        canvas.drawRect((left + right) / 2 - halfHandleSize, top - halfHandleSize, (left + right) / 2 + halfHandleSize, top + halfHandleSize, handlePaint);           // Top-Middle
+        canvas.drawRect((left + right) / 2 - halfHandleSize, bottom - halfHandleSize, (left + right) / 2 + halfHandleSize, bottom + halfHandleSize, handlePaint);     // Bottom-Middle
+        canvas.drawRect(left - halfHandleSize, (top + bottom) / 2 - halfHandleSize, left + halfHandleSize, (top + bottom) / 2 + halfHandleSize, handlePaint);         // Left-Middle
+        canvas.drawRect(right - halfHandleSize, (top + bottom) / 2 - halfHandleSize, right + halfHandleSize, (top + bottom) / 2 + halfHandleSize, handlePaint);       // Right-Middle
+    }
+    
+    public boolean onTouchEvent(MotionEvent event) {
+        if (!isGridAdjustMode) return false;
+        
+        final int action = event.getAction();
+        final float x = event.getX();
+        final float y = event.getY();
+        
+        // Calculate screen dimensions
+        int screenWidth = protectiveOverlay.getWidth();
+        int screenHeight = protectiveOverlay.getHeight();
+        
+        // Calculate grid dimensions in pixels
+        int gridLeft = (int)(screenWidth * gridLeftPercent);
+        int gridTop = (int)(screenHeight * gridTopPercent);
+        int gridWidth = (int)(screenWidth * gridWidthPercent);
+        int gridHeight = (int)(screenHeight * gridHeightPercent);
+        int gridRight = gridLeft + gridWidth;
+        int gridBottom = gridTop + gridHeight;
+        
+        // Define handle size - use the same size as in drawResizeHandles
+        float handleSize = Math.max(screenWidth, screenHeight) * 0.06f;
+        
+        // Increase touch threshold for easier grabbing - 1.5x the handle size
+        float touchThreshold = handleSize * 1.5f;
+        
+        // Determine which handle is being touched
+        boolean isTopLeftCorner = Math.abs(x - gridLeft) < touchThreshold && Math.abs(y - gridTop) < touchThreshold;
+        boolean isTopRightCorner = Math.abs(x - gridRight) < touchThreshold && Math.abs(y - gridTop) < touchThreshold;
+        boolean isBottomLeftCorner = Math.abs(x - gridLeft) < touchThreshold && Math.abs(y - gridBottom) < touchThreshold;
+        boolean isBottomRightCorner = Math.abs(x - gridRight) < touchThreshold && Math.abs(y - gridBottom) < touchThreshold;
+        
+        boolean isTopEdge = Math.abs(y - gridTop) < touchThreshold && x > gridLeft + touchThreshold && x < gridRight - touchThreshold;
+        boolean isBottomEdge = Math.abs(y - gridBottom) < touchThreshold && x > gridLeft + touchThreshold && x < gridRight - touchThreshold;
+        boolean isLeftEdge = Math.abs(x - gridLeft) < touchThreshold && y > gridTop + touchThreshold && y < gridBottom - touchThreshold;
+        boolean isRightEdge = Math.abs(x - gridRight) < touchThreshold && y > gridTop + touchThreshold && y < gridBottom - touchThreshold;
+        
+        switch (action) {
+            case MotionEvent.ACTION_DOWN:
+                // Store initial touch position
+                lastTouchX = x;
+                lastTouchY = y;
+                
+                // Log more detailed information about the touch position
+                Log.d(TAG, "Touch DOWN at x=" + x + ", y=" + y);
+                Log.d(TAG, "Grid is at L:" + gridLeft + " T:" + gridTop + " R:" + gridRight + " B:" + gridBottom);
+                
+                // Determine which handle is being dragged
+                if (isTopLeftCorner) {
+                    activeDragHandle = DRAG_TOP_LEFT;
+                    Log.d(TAG, "Started dragging top-left corner");
+                } else if (isTopRightCorner) {
+                    activeDragHandle = DRAG_TOP_RIGHT;
+                    Log.d(TAG, "Started dragging top-right corner");
+                } else if (isBottomLeftCorner) {
+                    activeDragHandle = DRAG_BOTTOM_LEFT;
+                    Log.d(TAG, "Started dragging bottom-left corner");
+                } else if (isBottomRightCorner) {
+                    activeDragHandle = DRAG_BOTTOM_RIGHT;
+                    Log.d(TAG, "Started dragging bottom-right corner");
+                } else if (isTopEdge) {
+                    activeDragHandle = DRAG_TOP;
+                    Log.d(TAG, "Started dragging top edge");
+                } else if (isBottomEdge) {
+                    activeDragHandle = DRAG_BOTTOM;
+                    Log.d(TAG, "Started dragging bottom edge");
+                } else if (isLeftEdge) {
+                    activeDragHandle = DRAG_LEFT;
+                    Log.d(TAG, "Started dragging left edge");
+                } else if (isRightEdge) {
+                    activeDragHandle = DRAG_RIGHT;
+                    Log.d(TAG, "Started dragging right edge");
+                } else {
+                    // No handle being dragged
+                    activeDragHandle = DRAG_NONE;
+                    return false;
+                }
+                return true;
+                
+            case MotionEvent.ACTION_MOVE:
+                if (activeDragHandle == DRAG_NONE) return false;
+                
+                // Calculate the delta movement
+                float deltaX = (x - lastTouchX) / screenWidth;
+                float deltaY = (y - lastTouchY) / screenHeight;
+                
+                Log.d(TAG, "Moving handle: deltaX=" + deltaX + ", deltaY=" + deltaY);
+                
+                // Update grid dimensions based on which handle is being dragged
+                switch (activeDragHandle) {
+                    case DRAG_TOP_LEFT:
+                        // Update left and top position
+                        gridLeftPercent += deltaX;
+                        gridTopPercent += deltaY;
+                        // Adjust width and height to maintain the right and bottom edges
+                        gridWidthPercent -= deltaX;
+                        gridHeightPercent -= deltaY;
+                        break;
+                    case DRAG_TOP_RIGHT:
+                        // Update top position and width
+                        gridTopPercent += deltaY;
+                        gridWidthPercent += deltaX;
+                        // Adjust height to maintain the bottom edge
+                        gridHeightPercent -= deltaY;
+                        break;
+                    case DRAG_BOTTOM_LEFT:
+                        // Update left position and height
+                        gridLeftPercent += deltaX;
+                        gridHeightPercent += deltaY;
+                        // Adjust width to maintain the right edge
+                        gridWidthPercent -= deltaX;
+                        break;
+                    case DRAG_BOTTOM_RIGHT:
+                        // Update width and height
+                        gridWidthPercent += deltaX;
+                        gridHeightPercent += deltaY;
+                        break;
+                    case DRAG_TOP:
+                        // Update top position and height
+                        gridTopPercent += deltaY;
+                        gridHeightPercent -= deltaY;
+                        break;
+                    case DRAG_BOTTOM:
+                        // Update height
+                        gridHeightPercent += deltaY;
+                        break;
+                    case DRAG_LEFT:
+                        // Update left position and width
+                        gridLeftPercent += deltaX;
+                        gridWidthPercent -= deltaX;
+                        break;
+                    case DRAG_RIGHT:
+                        // Update width
+                        gridWidthPercent += deltaX;
+                        break;
+                }
+                
+                // Apply constraints to keep grid visible and proportional
+                constrainGridDimensions();
+                
+                // Update last touch position
+                lastTouchX = x;
+                lastTouchY = y;
+                
+                // Refresh the grid with new dimensions
+                refreshWardrobeGrid();
+                
+                // Force redraw of resize handles
+                if (protectiveOverlay != null) {
+                    protectiveOverlay.invalidate();
+                }
+                return true;
+                
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL:
+                if (activeDragHandle != DRAG_NONE) {
+                    Log.d(TAG, "Finished dragging. New grid: left=" + gridLeftPercent + 
+                            ", top=" + gridTopPercent + 
+                            ", width=" + gridWidthPercent + 
+                            ", height=" + gridHeightPercent);
+                    
+                    // Save the updated grid settings
+                    saveGridSettings();
+                    
+                    activeDragHandle = DRAG_NONE;
+                    
+                    // Ensure grid is redrawn with final dimensions
+                    refreshWardrobeGrid();
+                    if (protectiveOverlay != null) {
+                        protectiveOverlay.invalidate();
+                    }
+                    
+                    return true;
+                }
+                break;
+        }
+        
+        return false;
+    }
+    
+    private void constrainGridDimensions() {
+        // Ensure grid dimensions stay within reasonable limits
+        
+        // Minimum grid size (10% of screen)
+        float minSize = 0.1f;
+        
+        // Constrain widths and heights
+        gridWidthPercent = Math.max(minSize, gridWidthPercent);
+        gridHeightPercent = Math.max(minSize, gridHeightPercent);
+        
+        // Constrain left and top to keep grid on screen
+        gridLeftPercent = Math.max(0, Math.min(gridLeftPercent, 1 - gridWidthPercent));
+        gridTopPercent = Math.max(0, Math.min(gridTopPercent, 1 - gridHeightPercent));
+    }
+
+    private void setupProtectiveOverlay() {
+        if (protectiveOverlay != null) {
+            return; // Already set up
+        }
+        
+        View parentView = getView();
+        if (parentView == null) return;
+        
+        ViewGroup rootLayout = (ViewGroup) parentView;
+        if (rootLayout == null) return;
+        
+        // Create a new overlay view that will capture touch events during grid adjustments
+        protectiveOverlay = new View(getContext());
+        protectiveOverlay.setBackgroundColor(Color.parseColor("#33000000")); // Semi-transparent black
+        protectiveOverlay.setVisibility(View.INVISIBLE); // Initially invisible
+        
+        // Set layout parameters for full screen overlay
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+        );
+        
+        rootLayout.addView(protectiveOverlay, params);
+        
+        // Set touch listener for the overlay
+        protectiveOverlay.setOnTouchListener((v, event) -> {
+            if (!isGridAdjustMode) return false;
+            
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    lastTouchX = event.getRawX();
+                    lastTouchY = event.getRawY();
+                    return true;
+                    
+                case MotionEvent.ACTION_MOVE:
+                    float dx = event.getRawX() - lastTouchX;
+                    float dy = event.getRawY() - lastTouchY;
+                    
+                    // Convert to percentage of screen size
+                    int screenWidth = getResources().getDisplayMetrics().widthPixels;
+                    int screenHeight = getResources().getDisplayMetrics().heightPixels;
+                    float deltaXPercent = dx / screenWidth;
+                    float deltaYPercent = dy / screenHeight;
+                    
+                    // Move the grid
+                    gridLeftPercent += deltaXPercent;
+                    gridTopPercent += deltaYPercent;
+                    
+                    // Enforce boundaries
+                    gridLeftPercent = Math.max(0, Math.min(gridLeftPercent, 1 - gridWidthPercent));
+                    gridTopPercent = Math.max(0, Math.min(gridTopPercent, 1 - gridHeightPercent));
+                    
+                    // Update position
+                    updateGridPosition();
+                    
+                    // Update last touch point
+                    lastTouchX = event.getRawX();
+                    lastTouchY = event.getRawY();
+                    return true;
+                    
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    saveGridSettings();
+                    return true;
+            }
+            
+            return false;
+        });
+        
+        Log.d(TAG, "Protective overlay set up");
+    }
+
+    private void refreshWardrobeGrid() {
+        if (getView() == null || binding == null) return;
+        
+        int parentWidth = ((View) binding.gridContainer.getParent()).getWidth();
+        int parentHeight = ((View) binding.gridContainer.getParent()).getHeight();
+        
+        if (parentWidth > 0 && parentHeight > 0) {
+            int gridLeft = (int) (parentWidth * gridLeftPercent);
+            int gridTop = (int) (parentHeight * gridTopPercent);
+            int gridWidth = (int) (parentWidth * gridWidthPercent);
+            int gridHeight = (int) (parentHeight * gridHeightPercent);
+            
+            ConstraintLayout.LayoutParams params = (ConstraintLayout.LayoutParams) binding.gridContainer.getLayoutParams();
+            params.leftMargin = gridLeft;
+            params.topMargin = gridTop;
+            params.width = gridWidth;
+            params.height = gridHeight;
+            binding.gridContainer.setLayoutParams(params);
+        }
+    }
+
+    /**
+     * Sets up resize handles for grid adjustment
+     */
+    private void setupResizeHandles() {
+        // Clear any existing handles
+        for (View handle : resizeHandles) {
+            ViewGroup parent = (ViewGroup) handle.getParent();
+            if (parent != null) {
+                parent.removeView(handle);
+            }
+        }
+        resizeHandles.clear();
+        
+        // Get the parent view to add handles to
+        ViewGroup container = (ViewGroup) getView();
+        if (container == null) return;
+        
+        // Create resize handle touch listener
+        View.OnTouchListener resizeListener = (v, event) -> {
+            if (!isGridAdjustMode) return false;
+            
+            int handleType = (int) v.getTag();
+            
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    // Record starting position
+                    lastTouchX = event.getRawX();
+                    lastTouchY = event.getRawY();
+                    mode = MODE_RESIZE;
+                    return true;
+                    
+                case MotionEvent.ACTION_MOVE:
+                    if (mode == MODE_RESIZE) {
+                        // Calculate movement deltas
+                        float dx = event.getRawX() - lastTouchX;
+                        float dy = event.getRawY() - lastTouchY;
+                        lastTouchX = event.getRawX();
+                        lastTouchY = event.getRawY();
+                        
+                        // Apply resize based on handle type
+                        applyGridResize(handleType, dx, dy);
+                        return true;
+                    }
+                    break;
+                    
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    if (mode == MODE_RESIZE) {
+                        mode = MODE_NONE;
+                        // Save grid settings
+                        saveGridSettings();
+                        return true;
+                    }
+                    break;
+            }
+            return false;
+        };
+        
+        // Calculate handle size based on density
+        int handleSize = (int) (20 * getResources().getDisplayMetrics().density);
+        
+        // Add corner handles
+        addResizeHandle(container, RESIZE_TOP_LEFT, 0, 0, resizeListener, handleSize);
+        addResizeHandle(container, RESIZE_TOP_RIGHT, 0, 0, resizeListener, handleSize);
+        addResizeHandle(container, RESIZE_BOTTOM_LEFT, 0, 0, resizeListener, handleSize);
+        addResizeHandle(container, RESIZE_BOTTOM_RIGHT, 0, 0, resizeListener, handleSize);
+        
+        // Add edge handles
+        addResizeHandle(container, RESIZE_TOP, 0, 0, resizeListener, handleSize);
+        addResizeHandle(container, RESIZE_RIGHT, 0, 0, resizeListener, handleSize);
+        addResizeHandle(container, RESIZE_BOTTOM, 0, 0, resizeListener, handleSize);
+        addResizeHandle(container, RESIZE_LEFT, 0, 0, resizeListener, handleSize);
+        
+        // Position all handles
+        updateHandlePositions();
+    }
+
+    /**
+     * Adds a resize handle to the container
+     */
+    private void addResizeHandle(ViewGroup container, int handleType, int x, int y, View.OnTouchListener listener, int size) {
+        View handle = new View(getContext());
+        handle.setTag(handleType);
+        handle.setBackgroundColor(Color.YELLOW);
+        
+        android.widget.RelativeLayout.LayoutParams params = new android.widget.RelativeLayout.LayoutParams(size, size);
+        params.leftMargin = x;
+        params.topMargin = y;
+        handle.setLayoutParams(params);
+        
+        handle.setOnTouchListener(listener);
+        handle.setVisibility(View.GONE); // Initially hidden
+        
+        container.addView(handle);
+        resizeHandles.add(handle);
+    }
+
+    /**
+     * Updates the position of all resize handles based on current grid position
+     */
+    private void updateHandlePositions() {
+        if (gridContainer == null || resizeHandles.isEmpty()) return;
+        
+        int left = gridContainer.getLeft();
+        int top = gridContainer.getTop();
+        int right = gridContainer.getRight();
+        int bottom = gridContainer.getBottom();
+        int width = right - left;
+        int height = bottom - top;
+        int centerX = left + width / 2;
+        int centerY = top + height / 2;
+        
+        for (View handle : resizeHandles) {
+            int handleType = (int) handle.getTag();
+            int halfSize = handle.getWidth() / 2;
+            
+            android.widget.RelativeLayout.LayoutParams params = (android.widget.RelativeLayout.LayoutParams) handle.getLayoutParams();
+            
+            switch (handleType) {
+                case RESIZE_TOP_LEFT:
+                    params.leftMargin = left - halfSize;
+                    params.topMargin = top - halfSize;
+                    break;
+                case RESIZE_TOP_RIGHT:
+                    params.leftMargin = right - halfSize;
+                    params.topMargin = top - halfSize;
+                    break;
+                case RESIZE_BOTTOM_LEFT:
+                    params.leftMargin = left - halfSize;
+                    params.topMargin = bottom - halfSize;
+                    break;
+                case RESIZE_BOTTOM_RIGHT:
+                    params.leftMargin = right - halfSize;
+                    params.topMargin = bottom - halfSize;
+                    break;
+                case RESIZE_TOP:
+                    params.leftMargin = centerX - halfSize;
+                    params.topMargin = top - halfSize;
+                    break;
+                case RESIZE_RIGHT:
+                    params.leftMargin = right - halfSize;
+                    params.topMargin = centerY - halfSize;
+                    break;
+                case RESIZE_BOTTOM:
+                    params.leftMargin = centerX - halfSize;
+                    params.topMargin = bottom - halfSize;
+                    break;
+                case RESIZE_LEFT:
+                    params.leftMargin = left - halfSize;
+                    params.topMargin = centerY - halfSize;
+                    break;
+            }
+            
+            handle.setLayoutParams(params);
+        }
+    }
+
+    /**
+     * Applies resizing to the grid based on handle type and movement
+     */
+    private void applyGridResize(int handleType, float dx, float dy) {
+        if (gridContainer == null) return;
+        
+        int left = gridContainer.getLeft();
+        int top = gridContainer.getTop();
+        int right = gridContainer.getRight();
+        int bottom = gridContainer.getBottom();
+        
+        // Apply changes based on handle type
+        switch (handleType) {
+            case RESIZE_TOP_LEFT:
+                left += dx;
+                top += dy;
+                break;
+            case RESIZE_TOP_RIGHT:
+                right += dx;
+                top += dy;
+                break;
+            case RESIZE_BOTTOM_LEFT:
+                left += dx;
+                bottom += dy;
+                break;
+            case RESIZE_BOTTOM_RIGHT:
+                right += dx;
+                bottom += dy;
+                break;
+            case RESIZE_TOP:
+                top += dy;
+                break;
+            case RESIZE_RIGHT:
+                right += dx;
+                break;
+            case RESIZE_BOTTOM:
+                bottom += dy;
+                break;
+            case RESIZE_LEFT:
+                left += dx;
+                break;
+        }
+        
+        // Enforce minimum size
+        int minSize = (int) (100 * getResources().getDisplayMetrics().density);
+        if (right - left < minSize) {
+            if (handleType == RESIZE_LEFT || handleType == RESIZE_TOP_LEFT || handleType == RESIZE_BOTTOM_LEFT) {
+                left = right - minSize;
+            } else {
+                right = left + minSize;
+            }
+        }
+        
+        if (bottom - top < minSize) {
+            if (handleType == RESIZE_TOP || handleType == RESIZE_TOP_LEFT || handleType == RESIZE_TOP_RIGHT) {
+                top = bottom - minSize;
+            } else {
+                bottom = top + minSize;
+            }
+        }
+        
+        // Apply the new bounds
+        gridContainer.layout(left, top, right, bottom);
+        
+        // Update grid cell sizes
+        int newWidth = right - left;
+        int newHeight = bottom - top;
+        cellWidth = newWidth / gridCols;
+        cellHeight = newHeight / gridRows;
+        
+        // Redraw the grid
+        refreshWardrobeGrid();
+        
+        // Update handle positions
+        updateHandlePositions();
+    }
+
+    // Update grid position directly without redrawing everything
+    private void updateGridPosition() {
+        if (gridContainer != null && gridContainer.getLayoutParams() instanceof ConstraintLayout.LayoutParams) {
+            int containerWidth = binding.gridContainer.getWidth();
+            int containerHeight = binding.gridContainer.getHeight();
+            
+            if (containerWidth == 0) containerWidth = getResources().getDisplayMetrics().widthPixels;
+            if (containerHeight == 0) containerHeight = getResources().getDisplayMetrics().heightPixels;
+            
+            int gridLeft = (int)(containerWidth * gridLeftPercent);
+            int gridTop = (int)(containerHeight * gridTopPercent);
+            int gridWidth = (int)(containerWidth * gridWidthPercent);
+            int gridHeight = (int)(containerHeight * gridHeightPercent);
+            
+            ConstraintLayout.LayoutParams params = (ConstraintLayout.LayoutParams) gridContainer.getLayoutParams();
+            params.width = gridWidth;
+            params.height = gridHeight;
+            params.setMargins(gridLeft, gridTop, 0, 0);
+            gridContainer.setLayoutParams(params);
+            
+            Log.d(TAG, "Updated grid position: " + gridLeft + "," + gridTop + " size: " + gridWidth + "x" + gridHeight);
+        }
+    }
+
+    private MaterialCardView createCellView(Context context, Cell cell) {
+        Log.d(TAG, "====== CREATING CELL VIEW ======");
+        Log.d(TAG, "Creating cell view for Cell ID: " + cell.id + " at Row: " + cell.row + ", Col: " + cell.col);
+        
+        MaterialCardView cardView = new MaterialCardView(context);
+        // Make the background more transparent for better image visibility
+        cardView.setCardBackgroundColor(Color.parseColor("#88FFFFFF"));
+        cardView.setRadius(8); // 8dp radius
+        cardView.setCardElevation(4); // 4dp elevation
+        cardView.setContentPadding(8, 8, 8, 8); // Reduce padding to maximize space
+        
+        // Add a visible border
+        cardView.setStrokeWidth(2);
+        cardView.setStrokeColor(Color.BLACK);
+        
+        // Create a vertical layout to hold multiple items if needed
+        LinearLayout contentLayout = new LinearLayout(context);
+        contentLayout.setOrientation(LinearLayout.VERTICAL);
+        contentLayout.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.MATCH_PARENT));
+        contentLayout.setGravity(Gravity.CENTER);
+        
+        // Get clothing items assigned to this cell (safely handling null uiState)
+        List<ClothingItem> cellItems = null;
+        WardrobeUiState uiState = viewModel.uiState.getValue();
+        if (uiState != null) {
+            cellItems = uiState.getItemsForCell(cell.id);
+            Log.d(TAG, "Cell " + cell.id + " belongs to wardrobe " + cell.wardrobeId);
+            
+            // IMPORTANT: Debug the itemsInCells map to find any inconsistencies
+            Map<Integer, List<ClothingItem>> itemsMap = uiState.getItemsInCells();
+            if (itemsMap != null) {
+                Log.d(TAG, "Items map contains " + itemsMap.size() + " entries");
+                if (itemsMap.containsKey(cell.id)) {
+                    Log.d(TAG, "Items map contains an entry for cell " + cell.id + " with " + 
+                          itemsMap.get(cell.id).size() + " items");
+                } else {
+                    Log.d(TAG, "Items map does NOT contain an entry for cell " + cell.id);
+                }
+            } else {
+                Log.d(TAG, "Items map is null");
+            }
+            
+            // Always ensure we have a valid list, even if empty
+            if (cellItems == null) {
+                Log.d(TAG, "Cell items list was null, creating empty list");
+                cellItems = Collections.emptyList();
+            }
+            Log.d(TAG, "Cell " + cell.id + " has " + cellItems.size() + " items");
+        } else {
+            Log.d(TAG, "UI state is null, assuming empty cell");
+            cellItems = Collections.emptyList();
+        }
+        
+        // Add cell position label at the top (for debugging)
+        TextView positionLabel = new TextView(context);
+        positionLabel.setText("Cell: " + cell.id);
+        positionLabel.setTextColor(Color.BLUE);
+        positionLabel.setTextSize(10); // Smaller text
+        positionLabel.setGravity(Gravity.CENTER);
+        contentLayout.addView(positionLabel);
+        
+        // Check if there are any clothing items assigned to this cell
+        if (cellItems != null && !cellItems.isEmpty()) {
+            Log.d(TAG, "Cell " + cell.id + " has " + cellItems.size() + " items assigned - displaying them");
+            
+            // Create a ScrollView to contain the item list if there are many items
+            ScrollView scrollView = new ScrollView(context);
+            scrollView.setLayoutParams(new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    0, 1.0f)); // Give weight of 1 to take available space
+            
+            // Create a LinearLayout to hold the list of items
+            LinearLayout itemsList = new LinearLayout(context);
+            itemsList.setOrientation(LinearLayout.VERTICAL);
+            itemsList.setLayoutParams(new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT));
+            
+            // Add each item name as a TextView
+            for (ClothingItem item : cellItems) {
+                // Verify this item is actually assigned to this cell
+                if (item.assignedCellId != null && item.assignedCellId == cell.id) {
+                    TextView itemNameView = new TextView(context);
+                    itemNameView.setText(item.name);
+                    itemNameView.setTextColor(Color.BLACK);
+                    itemNameView.setTextSize(14);
+                    itemNameView.setPadding(4, 8, 4, 8);
+                    itemNameView.setMaxLines(1);
+                    itemNameView.setEllipsize(TextUtils.TruncateAt.END);
+                    
+                    // Add the item name to the list
+                    itemsList.addView(itemNameView);
+                    
+                    // Add a bottom border except for the last item
+                    if (cellItems.indexOf(item) < cellItems.size() - 1) {
+                        View divider = new View(context);
+                        divider.setBackgroundColor(Color.LTGRAY);
+                        divider.setLayoutParams(new LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.MATCH_PARENT, 1));
+                        itemsList.addView(divider);
+                    }
+                } else {
+                    Log.w(TAG, "Item " + item.id + " has assignedCellId " + item.assignedCellId + 
+                          " but is in the list for cell " + cell.id + " - ignoring");
+                }
+            }
+            
+            scrollView.addView(itemsList);
+            contentLayout.addView(scrollView);
+        } else {
+            Log.d(TAG, "Cell " + cell.id + " has no items assigned - showing empty state");
+            
+            // Add an empty state indicator if no items
+            TextView emptyLabel = new TextView(context);
+            emptyLabel.setText("Empty");
+            emptyLabel.setTextColor(Color.GRAY);
+            emptyLabel.setTextSize(14);
+            emptyLabel.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    0);
+            params.weight = 1;
+            emptyLabel.setLayoutParams(params);
+            contentLayout.addView(emptyLabel);
+        }
+
+        // Determine clickability based on mode BEFORE setting listener
+        boolean isClickableInCurrentMode = !isGridAdjustMode;
+        cardView.setClickable(isClickableInCurrentMode);
+        cardView.setFocusable(isClickableInCurrentMode);
+        Log.d(TAG, "Setting cell view clickable: " + isClickableInCurrentMode + " (GridAdjustMode: " + isGridAdjustMode + ")");
+
+        // Restore listener TO THE CARDVIEW
+        cardView.setOnClickListener(v -> {
+            Log.d(TAG, "Cell clicked - ID: " + cell.id + ", isGridAdjustMode: " + isGridAdjustMode + ", cellSelectionMode: " + cellSelectionMode);
+            
+            // Double-check mode just in case
+            if (WardrobeViewFragment.this.isGridAdjustMode) {
+                Log.d(TAG, "Ignoring cell click - currently in grid adjust mode (listener check)");
+                return; // Explicitly return if in adjust mode
+            }
+            
+            // Explicitly check the fragment's current mode state when the listener executes
+            boolean currentCellSelectionMode = WardrobeViewFragment.this.cellSelectionMode; 
+            Log.d(TAG, "Listener Check: Current cellSelectionMode is " + currentCellSelectionMode);
+
+            if (currentCellSelectionMode) {
+                assignClothingToCell(cell.id);
+            } else {
+                // Normal mode - show bottom sheet
+                Log.d(TAG, "Normal mode - showing bottom sheet for cell ID: " + cell.id);
+                
+                // Restore the original logic to show the bottom sheet
+                ClothesInCellBottomSheet bottomSheet = ClothesInCellBottomSheet.newInstance(cell.id);
+                bottomSheet.show(getChildFragmentManager(), ClothesInCellBottomSheet.TAG);
+                
+                // Optional: Re-add fragment result listener if needed for 'move' functionality
+                // getChildFragmentManager().setFragmentResultListener(...);
+            }
+        }); // End of cardView.setOnClickListener
+
+        // REMOVED listener from contentLayout
+
+        Log.d(TAG, "====== CELL VIEW CREATED ======");
+        return cardView;
+    }
+} 

@@ -1,0 +1,36 @@
+# Bug Tracking Log
+
+This log tracks the bugs identified and fixed during the debugging session.
+
+## Fixed Bugs:
+
+1.  **Gradle Build Error:** `Could not find method kaptAndroidTest()` in `app/build.gradle`. (Fixed: Replaced with `androidTestAnnotationProcessor`)
+2.  **Gradle Build Error:** `Could not find method kapt()` in `app/build.gradle`. (Fixed: Removed `kapt {}` block)
+3.  **Gradle Build Error:** `android.useAndroidX property is not enabled`. (Fixed: Created `gradle.properties` with `android.useAndroidX=true`)
+4.  **Gradle Build Error:** `Cannot parse project property android.enableJetifier` due to comment placement. (Fixed: Corrected comment in `gradle.properties`)
+5.  **XML Parsing Error:** `Premature end of file` in `activity_clothing_detail.xml`. (Fixed: Added basic layout structure)
+6.  **Resource Linking Error (Manifest):** Missing `xml/data_extraction_rules`, `xml/backup_rules`, `style/Theme.MyWardrobe`. (Fixed: Created corresponding XML resource files)
+7.  **Resource Linking Error (Theme):** Missing color resources (`@color/purple_500`, etc.). (Fixed: Created `colors.xml`)
+8.  **Resource Linking Error (Manifest/User):** Missing `mipmap/ic_launcher`, `mipmap/ic_launcher_round`. (Fixed: Manually by user)
+9.  **Resource Linking Error (Menu/User):** Missing drawable resources (`@drawable/ic_create_grid`, etc.). (Fixed: Manually by user)
+10. **Java Compilation Error:** Invalid syntax `dagger.hilt.android.AndroidEntryPoint;` before `@AndroidEntryPoint` annotation. (Fixed: Removed extra line in relevant Activities/Fragments)
+11. **Java Compilation Error:** `cannot find symbol @AndroidEntryPoint`. (Fixed: Added missing `import dagger.hilt.android.AndroidEntryPoint;` in relevant Activities/Fragments)
+12. **Java Compilation Error:** Incorrect package import for `ClothingDetailActivity` in `WardrobeFragment.java`. (Fixed: Corrected import path)
+13. **Java Compilation Error:** Incorrect import for `FileProvider` (using `android.provider` instead of `androidx.core.content`). (Fixed: Corrected import path in `AddClothingFragment.java`)
+14. **Java Compilation Error:** `cannot find symbol ClothingItemDao`. (Fixed: Populated `ClothingItemDao.java` with interface definition)
+15. **Room SQL Error:** `no such column: assignedCellId` in `ClothingItemDao` queries. (Fixed: Updated queries to use correct column name `assigned_cell_id`)
+16. **Room Warning:** `There are multiple good constructors...`. (Fixed: Added `@Ignore` to convenience constructors in `Cell.java` and `ClothingItem.java`)
+17. **Resource Linking Error:** Missing `R.layout.view_wardrobe_cell_content`. (Fixed: Created layout file)
+18. **Resource Linking Error:** Missing `R.id.image_view_cell_thumbnail`. (Fixed: Added ID to `view_wardrobe_cell_content.xml`)
+19. **Resource Linking Error:** Missing `R.id.tag_*` IDs. (Fixed: Created `res/values/ids.xml`)
+20. **Resource Linking Error:** Missing `R.id.fragment_container_clothing_detail`. (Fixed: Corrected ID in `activity_clothing_detail.xml`)
+21. **Resource Linking Error:** Missing `R.drawable.ic_placeholder_image` & `ic_error_image`. (Fixed: Created basic vector drawables)
+22. **DI Error:** Incorrect DAO package import (`com.mywardrobe.data.dao` instead of `com.mywardrobe.data.db`) in `WardrobeRepositoryImpl` & `ClothingRepositoryImpl`. (Fixed: Corrected imports)
+23. **Repository Error:** Duplicate `updateItemCellAssignment` in `ClothingRepository` interface. (Fixed: Removed duplicate)
+24. **Repository Error:** Mismatched return type for `getClothingItem` (`Single` vs `Maybe`) in `ClothingRepositoryImpl`. (Fixed: Changed impl to return `Maybe`)
+25. **Repository Error:** Missing DAO methods (`delete`, `clearAssignmentsForCell`, `deleteAllClothing`) called by `ClothingRepositoryImpl`. (Fixed: Added methods to `ClothingItemDao`)
+26. **RxJava Error:** Incorrect chaining/type handling in `ClothingDetailViewModel.loadClothingDetails`. (Fixed: Corrected `flatMapSingle`/`switchIfEmpty` logic)
+27. **Resource Linking Error:** Missing `@string/desc_clothing_thumbnail`. (Fixed: Added string to `strings.xml`)
+28. **Repository Error:** Missing `getCellById` method in `CellDao`. (Fixed: Added method to DAO)
+29. **Repository Error:** Mismatched return types (`Flowable` vs `Single`) for list methods in `ClothingRepositoryImpl`. (Fixed: Changed impl to use `.firstOrError()` instead of `.toList()`)
+30. **Repository Error:** `cannot find symbol method clearAssignmentForCell(int)` (Attempted Diagnosis: Explicit package call)
